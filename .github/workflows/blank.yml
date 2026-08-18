@@ -1,0 +1,36 @@
+name: Android APK Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 저장소 가져오기
+        uses: actions/checkout@v4
+
+      - name: ZIP 압축 풀기
+        run: |
+          unzip -q SajangnimSettlementAndroid_AutoBuild.zip -d android_project
+
+      - name: Gradle 파일 찾기
+        run: |
+          GRADLEW=$(find android_project -name gradlew -type f | head -1)
+          echo "GRADLEW=$GRADLEW" >> $GITHUB_ENV
+          chmod +x "$GRADLEW"
+
+      - name: APK 빌드
+        run: |
+          cd "$(dirname "$GRADLEW")"
+          ./gradlew assembleDebug --no-daemon
+
+      - name: APK 저장
+        uses: actions/upload-artifact@v4
+        with:
+          name: Android-APK
+          path: |
+            android_project/**/build/outputs/apk/**/*.apk
